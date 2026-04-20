@@ -614,6 +614,38 @@
 
 <main>
 
+  <!-- SCREEN 0 : API KEY -->
+  <div class="screen active" id="screen-apikey">
+    <div>
+      <div class="section-label">Configuration initiale</div>
+      <h1>Clé API <em>Groq</em></h1>
+      <p class="subtitle">L'app utilise Groq (gratuit) pour faire parler le contact. Tu n'as besoin de la saisir qu'une seule fois — elle est sauvegardée dans ton navigateur.</p>
+    </div>
+    <div class="feedback-section">
+      <h3>Obtenir ta clé gratuite</h3>
+      <div class="feedback-item">
+        <div class="feedback-icon" style="color:var(--accent)">1</div>
+        <div class="feedback-point"><strong>Créer un compte</strong>Va sur <a href="https://console.groq.com" target="_blank" style="color:var(--accent)">console.groq.com</a> → "Sign up" (gratuit, sans CB)</div>
+      </div>
+      <div class="feedback-item">
+        <div class="feedback-icon" style="color:var(--accent)">2</div>
+        <div class="feedback-point"><strong>Générer une clé</strong>Menu "API Keys" → "Create API Key" → copie la clé</div>
+      </div>
+      <div class="feedback-item">
+        <div class="feedback-icon" style="color:var(--accent)">3</div>
+        <div class="feedback-point"><strong>Colle-la ici</strong>Elle commence par <code style="color:var(--accent2)">gsk_...</code></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <input type="password" id="api-key-input" placeholder="gsk_..." 
+        style="flex:1;min-width:200px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;font-family:'DM Mono',monospace;font-size:0.85rem;color:var(--text);outline:none"
+        onkeydown="if(event.key==='Enter') saveApiKey()"
+      />
+      <button class="btn-primary" onclick="saveApiKey()">Valider →</button>
+    </div>
+    <div id="apikey-error" style="font-size:0.78rem;color:var(--danger);display:none">Clé invalide — vérifie qu'elle commence par gsk_</div>
+  </div>
+
   <!-- SCREEN 1 : SETUP -->
   <div class="screen active" id="screen-setup">
     <div>
@@ -738,7 +770,9 @@
 </main>
 
 <script>
-const ANTHROPIC_API = "https://api.anthropic.com/v1/messages";
+const GROQ_API = "https://api.groq.com/openai/v1/chat/completions";
+const GROQ_MODEL = "llama-3.3-70b-versatile";
+let GROQ_KEY = localStorage.getItem('groq_api_key') || '';
 
 // STATE
 let state = {
@@ -793,12 +827,23 @@ const DIFFICULTY_PROMPTS = {
 
 // INIT
 window.onload = () => {
-  // Check speech support
   state.speechSupported = 'webkitSpeechRecognition' in window || 'SpeechRecognition' in window;
-  if (!state.speechSupported) {
-    console.log("Speech not supported, using text fallback");
+  if (GROQ_KEY) {
+    showScreen('screen-setup');
   }
+  // else stays on screen-apikey
 };
+
+function saveApiKey() {
+  const val = document.getElementById('api-key-input').value.trim();
+  if (!val.startsWith('gsk_')) {
+    document.getElementById('apikey-error').style.display = 'block';
+    return;
+  }
+  GROQ_KEY = val;
+  localStorage.setItem('groq_api_key', val);
+  showScreen('screen-setup');
+}
 
 function selectProfile(el) {
   document.querySelectorAll('.profile-card').forEach(c => c.classList.remove('selected'));
@@ -976,19 +1021,24 @@ RÈGLES IMPORTANTES :
 - Ne te présente jamais comme une IA
 - Sois authentique et réaliste dans tes réactions`;
 
-    const response = await fetch(ANTHROPIC_API, {
+    const response = await fetch(GROQ_API, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${GROQ_KEY}`
+      },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 1000,
-        system: systemPrompt,
-        messages: state.conversation
+        model: GROQ_MODEL,
+        max_tokens: 200,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          ...state.conversation
+        ]
       })
     });
 
     const data = await response.json();
-    const reply = data.content?.[0]?.text || "...";
+    const reply = data.choices?.[0]?.message?.content || "...";
 
     typingEl.remove();
     addMessage('contact', reply);
@@ -1070,20 +1120,25 @@ function addTyping() {
 
 async function showHint() {
   try {
-    const response = await fetch(ANTHROPIC_API, {
+    const response = await fetch(GROQ_API, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${GROQ_KEY}`
+      },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 1000,
-        system: `Tu es un coach en prospection commerciale pour EcloRes, cabinet de CGP.
+        model: GROQ_MODEL,
+        max_tokens: 100,
+        messages: [
+          { role: 'system', content: `Tu es un coach en prospection commerciale pour EcloRes, cabinet de CGP.
 Analyse la conversation et donne UN conseil très court (1-2 phrases max) à Matthieu pour la suite de l'appel.
-Format : commence par "💡 " puis le conseil. Sois direct et actionnable.`,
-        messages: [{ role: 'user', content: `Conversation actuelle :\n${state.conversation.map(m => (m.role === 'user' ? 'Matthieu: ' : 'Contact: ') + m.content).join('\n')}\n\nDonne un conseil pour la suite.` }]
+Format : commence par "💡 " puis le conseil. Sois direct et actionnable.` },
+          { role: 'user', content: `Conversation actuelle :\n${state.conversation.map(m => (m.role === 'user' ? 'Matthieu: ' : 'Contact: ') + m.content).join('\n')}\n\nDonne un conseil pour la suite.` }
+        ]
       })
     });
     const data = await response.json();
-    const hint = data.content?.[0]?.text;
+    const hint = data.choices?.[0]?.message?.content;
     if (hint) {
       const box = document.getElementById('hint-box');
       box.innerHTML = hint;
@@ -1110,13 +1165,17 @@ async function endCall() {
       (m.role === 'user' ? 'MATTHIEU: ' : 'CONTACT: ') + m.content
     ).join('\n');
 
-    const response = await fetch(ANTHROPIC_API, {
+    const response = await fetch(GROQ_API, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${GROQ_KEY}`
+      },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 1000,
-        system: `Tu es un coach expert en prospection téléphonique pour un CGP (conseiller en gestion de patrimoine).
+        model: GROQ_MODEL,
+        max_tokens: 800,
+        messages: [
+          { role: 'system', content: `Tu es un coach expert en prospection téléphonique pour un CGP (conseiller en gestion de patrimoine).
 Analyse la conversation et réponds UNIQUEMENT en JSON valide (sans backticks), avec cette structure exacte :
 {
   "score": <number 1-10>,
@@ -1128,13 +1187,14 @@ Analyse la conversation et réponds UNIQUEMENT en JSON valide (sans backticks), 
   ],
   "ideal": "Ce qu'il aurait fallu dire ou faire différemment en 2-3 phrases concrètes."
 }
-Types possibles : "fort" (point positif) ou "amelioration" (axe d'amélioration).`,
-        messages: [{ role: 'user', content: `Profil : ${PROFILES[state.profile]?.label}, Difficulté : ${state.difficulty}\n\nConversation :\n${convText}` }]
+Types possibles : "fort" (point positif) ou "amelioration" (axe d'amélioration).` },
+          { role: 'user', content: `Profil : ${PROFILES[state.profile]?.label}, Difficulté : ${state.difficulty}\n\nConversation :\n${convText}` }
+        ]
       })
     });
 
     const data = await response.json();
-    const raw = data.content?.[0]?.text || '{}';
+    const raw = data.choices?.[0]?.message?.content || '{}';
     const clean = raw.replace(/```json|```/g, '').trim();
     const feedback = JSON.parse(clean);
 
