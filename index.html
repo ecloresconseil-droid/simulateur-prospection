@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulateur Prospection — EcloRes</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e0e;
+    --surface: #161616;
+    --surface2: #1e1e1e;
+    --border: #2a2a2a;
+    --accent: #c8f060;
+    --accent2: #60d4f0;
+    --warn: #f0a060;
+    --danger: #f06060;
+    --text: #f0ede8;
+    --text-muted: #7a7a7a;
+    --text-dim: #4a4a4a;
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* HEADER */
+  header {
+    padding: 24px 32px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.4rem;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .logo span { color: var(--accent); }
+
+  .badge {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 100px;
+  }
+
+  /* MAIN */
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    max-width: 780px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 40px 24px 120px;
+    gap: 32px;
+  }
+
+  /* SCREENS */
+  .screen { display: none; flex-direction: column; gap: 24px; }
+  .screen.active { display: flex; }
+
+  /* SECTION TITLE */
+  .section-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(1.8rem, 5vw, 2.8rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .subtitle {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    line-height: 1.7;
+    max-width: 540px;
+  }
+
+  /* PROFILE CARDS */
+  .profiles-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+  }
+
+  .profile-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .profile-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transition: transform 0.2s ease;
+    transform-origin: left;
+  }
+
+  .profile-card:hover { border-color: #3a3a3a; transform: translateY(-2px); }
+  .profile-card:hover::before { transform: scaleX(1); }
+  .profile-card.selected { border-color: var(--accent); background: #1a1e14; }
+  .profile-card.selected::before { transform: scaleX(1); }
+
+  .profile-icon { font-size: 1.6rem; margin-bottom: 10px; }
+  .profile-name { font-size: 0.9rem; font-weight: 500; margin-bottom: 4px; }
+  .profile-desc { font-size: 0.72rem; color: var(--text-muted); line-height: 1.5; }
+
+  .profile-tag {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 3px 8px;
+    border-radius: 100px;
+    background: var(--surface2);
+    color: var(--text-dim);
+  }
+
+  .profile-card.selected .profile-tag {
+    background: #2a3a1a;
+    color: var(--accent);
+  }
+
+  /* DIFFICULTY */
+  .difficulty-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .diff-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 8px 18px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .diff-btn:hover { border-color: #3a3a3a; color: var(--text); }
+  .diff-btn.selected { border-color: var(--accent); color: var(--accent); background: #1a1e14; }
+
+  /* START BUTTON */
+  .btn-primary {
+    background: var(--accent);
+    color: #0e0e0e;
+    border: none;
+    border-radius: var(--radius);
+    padding: 16px 32px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    align-self: flex-start;
+    letter-spacing: 0.02em;
+  }
+
+  .btn-primary:hover { background: #d8ff70; transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 28px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .btn-secondary:hover { border-color: #3a3a3a; color: var(--text); }
+
+  /* CONVERSATION SCREEN */
+  .call-header {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .contact-avatar {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: var(--surface2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .contact-info { flex: 1; }
+  .contact-name { font-size: 1rem; font-weight: 500; margin-bottom: 2px; }
+  .contact-status { font-size: 0.72rem; color: var(--text-muted); }
+
+  .call-timer {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--accent);
+    padding: 6px 12px;
+    background: #1a1e14;
+    border-radius: 8px;
+    border: 1px solid #2a3a1a;
+  }
+
+  /* TRANSCRIPT */
+  .transcript {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    min-height: 280px;
+    max-height: 380px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    scroll-behavior: smooth;
+  }
+
+  .transcript::-webkit-scrollbar { width: 4px; }
+  .transcript::-webkit-scrollbar-track { background: transparent; }
+  .transcript::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .message {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .message.user { align-items: flex-end; }
+  .message.contact { align-items: flex-start; }
+
+  .message-label {
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+  }
+
+  .message-bubble {
+    max-width: 85%;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 0.82rem;
+    line-height: 1.6;
+  }
+
+  .message.user .message-bubble {
+    background: #1a1e14;
+    border: 1px solid #2a3a1a;
+    color: var(--text);
+    border-radius: 12px 12px 4px 12px;
+  }
+
+  .message.contact .message-bubble {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 12px 12px 12px 4px;
+  }
+
+  .typing-indicator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px 12px 12px 4px;
+    width: fit-content;
+  }
+
+  .typing-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    animation: typingBounce 1.2s infinite;
+  }
+
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes typingBounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-4px); opacity: 1; }
+  }
+
+  /* CONTROLS */
+  .call-controls {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .mic-btn {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    background: #1a1e14;
+    color: var(--accent);
+    font-size: 1.5rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .mic-btn:hover { background: #243014; }
+
+  .mic-btn.recording {
+    background: var(--accent);
+    color: #0e0e0e;
+    animation: pulse 1.5s infinite;
+  }
+
+  .mic-btn.disabled {
+    border-color: var(--border);
+    color: var(--text-dim);
+    background: var(--surface);
+    cursor: not-allowed;
+  }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(200, 240, 96, 0.4); }
+    50% { box-shadow: 0 0 0 12px rgba(200, 240, 96, 0); }
+  }
+
+  .mic-label {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+
+  .mic-label strong { display: block; color: var(--text); font-size: 0.8rem; margin-bottom: 2px; }
+
+  .end-call-btn {
+    margin-left: auto;
+    background: #2a1414;
+    border: 1px solid #3a2020;
+    color: var(--danger);
+    border-radius: var(--radius);
+    padding: 12px 20px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .end-call-btn:hover { background: #3a1a1a; }
+
+  /* STATUS BAR */
+  .status-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    flex-shrink: 0;
+  }
+
+  .status-dot.active { background: var(--accent); }
+  .status-dot.processing { background: var(--accent2); animation: blink 0.8s infinite; }
+  .status-dot.speaking { background: var(--warn); animation: blink 0.5s infinite; }
+
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+
+  /* FEEDBACK SCREEN */
+  .score-ring {
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    border: 3px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  .score-number {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.2rem;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .score-label { font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em; }
+
+  .feedback-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+  }
+
+  .feedback-section h3 {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+  }
+
+  .feedback-item {
+    display: flex;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.82rem;
+    line-height: 1.5;
+  }
+
+  .feedback-item:last-child { border-bottom: none; padding-bottom: 0; }
+
+  .feedback-icon { flex-shrink: 0; font-size: 0.9rem; margin-top: 1px; }
+
+  .feedback-point { color: var(--text-muted); }
+  .feedback-point strong { display: block; color: var(--text); margin-bottom: 2px; font-weight: 500; }
+
+  .btn-row { display: flex; gap: 12px; flex-wrap: wrap; }
+
+  /* HINT OVERLAY */
+  .hint-box {
+    background: #141a0e;
+    border: 1px solid #2a3a1a;
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    font-size: 0.78rem;
+    color: #a0c060;
+    line-height: 1.6;
+    display: none;
+  }
+
+  .hint-box.visible { display: block; animation: fadeIn 0.3s ease; }
+  .hint-box strong { color: var(--accent); }
+
+  /* SPEECH NOT SUPPORTED */
+  .text-input-area {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+  }
+
+  .text-input {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    color: var(--text);
+    resize: none;
+    min-height: 48px;
+    max-height: 120px;
+    transition: border-color 0.2s;
+  }
+
+  .text-input:focus { outline: none; border-color: #3a3a3a; }
+
+  .send-btn {
+    background: var(--accent);
+    border: none;
+    border-radius: var(--radius);
+    width: 48px; height: 48px;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: all 0.2s;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .send-btn:hover { background: #d8ff70; }
+  .send-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* RESPONSIVE */
+  @media (max-width: 600px) {
+    header { padding: 16px 20px; }
+    main { padding: 24px 16px 100px; gap: 20px; }
+    .profiles-grid { grid-template-columns: 1fr 1fr; }
+    .call-controls { gap: 10px; }
+    .end-call-btn { padding: 10px 14px; font-size: 0.72rem; }
+  }
+
+  /* EMPTY STATE */
+  .empty-transcript {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-dim);
+    font-size: 0.78rem;
+    text-align: center;
+    padding: 40px;
+  }
+
+  .progress-bar-wrap {
+    background: var(--surface2);
+    border-radius: 100px;
+    height: 4px;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 100px;
+    transition: width 0.3s ease;
+    width: 0%;
+  }
+
+  /* Waveform animation */
+  .waveform {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 20px;
+  }
+
+  .wave-bar {
+    width: 3px;
+    background: var(--accent);
+    border-radius: 2px;
+    animation: wave 0.8s infinite ease-in-out;
+  }
+
+  .wave-bar:nth-child(2) { animation-delay: 0.1s; }
+  .wave-bar:nth-child(3) { animation-delay: 0.2s; }
+  .wave-bar:nth-child(4) { animation-delay: 0.3s; }
+  .wave-bar:nth-child(5) { animation-delay: 0.15s; }
+
+  @keyframes wave {
+    0%, 100% { height: 4px; }
+    50% { height: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Eclo<span>Res</span> · Simulateur</div>
+  <div class="badge">Entraînement prospection</div>
+</header>
+
+<main>
+
+  <!-- SCREEN 1 : SETUP -->
+  <div class="screen active" id="screen-setup">
+    <div>
+      <div class="section-label">Configuration</div>
+      <h1>Choisir ton <em>contact</em></h1>
+      <p class="subtitle">Sélectionne le profil que tu veux entraîner, puis la difficulté. L'IA jouera le rôle du contact.</p>
+    </div>
+
+    <div>
+      <div class="section-label" style="margin-bottom:12px">Profil du contact</div>
+      <div class="profiles-grid">
+        <div class="profile-card" data-profile="collegue" onclick="selectProfile(this)">
+          <div class="profile-icon">👔</div>
+          <div class="profile-name">Ancien collègue</div>
+          <div class="profile-desc">Perdu de vue depuis 2–3 ans. Probablement salarié, peu sensibilisé à la gestion de patrimoine.</div>
+          <div class="profile-tag">Pro · Tiède</div>
+        </div>
+        <div class="profile-card" data-profile="ami" onclick="selectProfile(this)">
+          <div class="profile-icon">🤝</div>
+          <div class="profile-name">Connaissance perso</div>
+          <div class="profile-desc">Contact personnel distant. Relation correcte mais pas entretenue. Peut se sentir visé.</div>
+          <div class="profile-tag">Perso · Méfiant</div>
+        </div>
+        <div class="profile-card" data-profile="dirigeant" onclick="selectProfile(this)">
+          <div class="profile-icon">🏢</div>
+          <div class="profile-name">Chef d'entreprise</div>
+          <div class="profile-desc">Occupé, direct, déjà sollicité. Potentiel élevé mais filtre fort. Peu de temps à accorder.</div>
+          <div class="profile-tag">Pro · Résistant</div>
+        </div>
+        <div class="profile-card" data-profile="retraite" onclick="selectProfile(this)">
+          <div class="profile-icon">🌿</div>
+          <div class="profile-name">Proche retraité</div>
+          <div class="profile-desc">Vient de partir ou s'apprête à partir à la retraite. Préoccupé mais méfiant des "conseillers".</div>
+          <div class="profile-tag">Perso · Ouvert</div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label" style="margin-bottom:12px">Difficulté</div>
+      <div class="difficulty-row">
+        <button class="diff-btn selected" data-diff="facile" onclick="selectDiff(this)">Facile — contact réceptif</button>
+        <button class="diff-btn" data-diff="moyen" onclick="selectDiff(this)">Moyen — quelques objections</button>
+        <button class="diff-btn" data-diff="difficile" onclick="selectDiff(this)">Difficile — très résistant</button>
+      </div>
+    </div>
+
+    <div>
+      <button class="btn-primary" id="start-btn" onclick="startSimulation()" disabled>
+        Démarrer l'appel →
+      </button>
+    </div>
+  </div>
+
+  <!-- SCREEN 2 : CALL -->
+  <div class="screen" id="screen-call">
+    <div class="call-header">
+      <div class="contact-avatar" id="contact-avatar">👔</div>
+      <div class="contact-info">
+        <div class="contact-name" id="contact-name">—</div>
+        <div class="contact-status" id="contact-status">En attente...</div>
+      </div>
+      <div class="call-timer" id="call-timer">00:00</div>
+    </div>
+
+    <div class="status-bar">
+      <div class="status-dot" id="status-dot"></div>
+      <span id="status-text">Prêt à démarrer</span>
+    </div>
+
+    <div class="transcript" id="transcript">
+      <div class="empty-transcript">L'appel va commencer.<br>Appuie sur le micro pour parler.</div>
+    </div>
+
+    <div class="hint-box" id="hint-box"></div>
+
+    <div class="call-controls">
+      <button class="mic-btn disabled" id="mic-btn" onclick="toggleMic()">🎤</button>
+      <div class="mic-label">
+        <strong id="mic-label-title">Attendre...</strong>
+        <span id="mic-label-sub">L'appel se prépare</span>
+      </div>
+      <button class="end-call-btn" onclick="endCall()">Raccrocher</button>
+    </div>
+
+    <!-- Fallback text input -->
+    <div class="text-input-area" id="text-input-area" style="display:none">
+      <textarea class="text-input" id="text-input" placeholder="Tape ta réplique..." rows="2"
+        onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendText();}"></textarea>
+      <button class="send-btn" id="send-btn" onclick="sendText()">→</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 3 : FEEDBACK -->
+  <div class="screen" id="screen-feedback">
+    <div>
+      <div class="section-label">Résultat</div>
+      <h1>Analyse de <em>l'appel</em></h1>
+    </div>
+
+    <div class="score-ring" id="score-ring">
+      <div class="score-number" id="score-number">—</div>
+      <div class="score-label">/ 10</div>
+    </div>
+
+    <div class="feedback-section">
+      <h3>Points clés</h3>
+      <div id="feedback-points"></div>
+    </div>
+
+    <div class="feedback-section">
+      <h3>Ce qu'il fallait dire</h3>
+      <div id="ideal-response" style="font-size:0.82rem;line-height:1.7;color:var(--text-muted)"></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-primary" onclick="restart()">Recommencer →</button>
+      <button class="btn-secondary" onclick="changeProfile()">Changer de profil</button>
+    </div>
+  </div>
+
+</main>
+
+<script>
+const ANTHROPIC_API = "https://api.anthropic.com/v1/messages";
+
+// STATE
+let state = {
+  profile: null,
+  difficulty: 'facile',
+  conversation: [],
+  timer: null,
+  seconds: 0,
+  recognizing: false,
+  recognition: null,
+  speechSupported: false,
+  currentUtterance: null,
+  waitingForContact: false
+};
+
+const PROFILES = {
+  collegue: {
+    name: "Thomas",
+    avatar: "👔",
+    label: "Ancien collègue",
+    systemPrompt: `Tu joues le rôle de Thomas, ancien collègue de Matthieu qu'il n'a pas contacté depuis 2-3 ans. 
+Tu es salarié dans une entreprise, ~42 ans. Tu ne t'attendais pas à cet appel.`
+  },
+  ami: {
+    name: "Julien",
+    avatar: "🤝",
+    label: "Connaissance perso",
+    systemPrompt: `Tu joues le rôle de Julien, une connaissance personnelle de Matthieu. Vous vous connaissez mais ne vous parlez plus trop.
+Tu es légèrement méfiant quand un contact éloigné rappelle après longtemps.`
+  },
+  dirigeant: {
+    name: "Sophie",
+    avatar: "🏢",
+    label: "Chef d'entreprise",
+    systemPrompt: `Tu joues le rôle de Sophie, cheffe d'entreprise de 45 ans. Tu es occupée, directe.
+Tu as déjà été sollicitée par des conseillers financiers. Tu filtres vite.`
+  },
+  retraite: {
+    name: "Bernard",
+    avatar: "🌿",
+    label: "Proche retraité",
+    systemPrompt: `Tu joues le rôle de Bernard, qui vient de partir à la retraite. Tu es préoccupé par ta situation financière 
+mais méfiant envers les "conseillers" depuis de mauvaises expériences passées.`
+  }
+};
+
+const DIFFICULTY_PROMPTS = {
+  facile: `Tu es globalement réceptif. Tu écoutes, tu réponds normalement. Tu peux poser des questions.`,
+  moyen: `Tu as quelques réticences. Tu poses des objections classiques : "j'ai déjà quelqu'un", "pas le bon moment", "envoie-moi un email".`,
+  difficile: `Tu es très résistant. Tu coupes court, tu es méfiant, tu cherches à raccrocher rapidement. Tu ne facilites pas la conversation.`
+};
+
+// INIT
+window.onload = () => {
+  // Check speech support
+  state.speechSupported = 'webkitSpeechRecognition' in window || 'SpeechRecognition' in window;
+  if (!state.speechSupported) {
+    console.log("Speech not supported, using text fallback");
+  }
+};
+
+function selectProfile(el) {
+  document.querySelectorAll('.profile-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  state.profile = el.dataset.profile;
+  document.getElementById('start-btn').disabled = false;
+}
+
+function selectDiff(el) {
+  document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  state.difficulty = el.dataset.diff;
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startSimulation() {
+  const p = PROFILES[state.profile];
+  state.conversation = [];
+  state.seconds = 0;
+
+  document.getElementById('contact-avatar').textContent = p.avatar;
+  document.getElementById('contact-name').textContent = p.name + ' · ' + p.label;
+  document.getElementById('contact-status').textContent = 'Appel en cours...';
+  document.getElementById('transcript').innerHTML = '';
+
+  showScreen('screen-call');
+  startTimer();
+
+  // Setup input method
+  if (!state.speechSupported) {
+    document.getElementById('text-input-area').style.display = 'flex';
+    document.getElementById('mic-btn').style.display = 'none';
+  }
+
+  // Contact answers the phone
+  setTimeout(() => {
+    const openings = {
+      collegue: "Allô ?",
+      ami: "Allô, oui ?",
+      dirigeant: "Oui, allô.",
+      retraite: "Allô ?"
+    };
+    const msg = openings[state.profile];
+    addMessage('contact', msg);
+    speak(msg);
+    state.conversation.push({ role: 'assistant', content: msg });
+    enableMic();
+    setStatus('active', 'À toi de parler');
+    updateMicLabel('Parler', 'Appuie pour prendre la parole');
+  }, 1200);
+}
+
+function startTimer() {
+  state.timer = setInterval(() => {
+    state.seconds++;
+    const m = String(Math.floor(state.seconds / 60)).padStart(2, '0');
+    const s = String(state.seconds % 60).padStart(2, '0');
+    document.getElementById('call-timer').textContent = m + ':' + s;
+  }, 1000);
+}
+
+function enableMic() {
+  const btn = document.getElementById('mic-btn');
+  btn.classList.remove('disabled');
+}
+
+function setStatus(type, text) {
+  const dot = document.getElementById('status-dot');
+  dot.className = 'status-dot' + (type ? ' ' + type : '');
+  document.getElementById('status-text').textContent = text;
+}
+
+function updateMicLabel(title, sub) {
+  document.getElementById('mic-label-title').textContent = title;
+  document.getElementById('mic-label-sub').textContent = sub;
+}
+
+function toggleMic() {
+  if (state.waitingForContact) return;
+  if (state.recognizing) {
+    stopListening();
+  } else {
+    startListening();
+  }
+}
+
+function startListening() {
+  if (!state.speechSupported) return;
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const recognition = new SpeechRecognition();
+  recognition.lang = 'fr-FR';
+  recognition.continuous = false;
+  recognition.interimResults = false;
+
+  recognition.onstart = () => {
+    state.recognizing = true;
+    const btn = document.getElementById('mic-btn');
+    btn.classList.add('recording');
+    btn.innerHTML = `<div class="waveform"><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div></div>`;
+    setStatus('active', 'Écoute en cours...');
+    updateMicLabel('Parler maintenant', 'Relâche quand tu as fini');
+  };
+
+  recognition.onresult = (event) => {
+    const transcript = event.results[0][0].transcript;
+    handleUserSpeech(transcript);
+  };
+
+  recognition.onerror = (e) => {
+    console.error('Speech error', e);
+    stopListening();
+    setStatus('', 'Erreur micro — réessaie');
+  };
+
+  recognition.onend = () => {
+    stopListening();
+  };
+
+  state.recognition = recognition;
+  recognition.start();
+}
+
+function stopListening() {
+  state.recognizing = false;
+  const btn = document.getElementById('mic-btn');
+  btn.classList.remove('recording');
+  btn.innerHTML = '🎤';
+  if (state.recognition) {
+    try { state.recognition.stop(); } catch(e) {}
+    state.recognition = null;
+  }
+}
+
+function sendText() {
+  const input = document.getElementById('text-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  handleUserSpeech(text);
+}
+
+async function handleUserSpeech(text) {
+  if (!text) return;
+
+  addMessage('user', text);
+  state.conversation.push({ role: 'user', content: text });
+
+  state.waitingForContact = true;
+  const micBtn = document.getElementById('mic-btn');
+  micBtn.classList.add('disabled');
+  document.getElementById('send-btn') && (document.getElementById('send-btn').disabled = true);
+
+  // Show typing
+  const typingEl = addTyping();
+  setStatus('processing', 'Contact en train de répondre...');
+
+  try {
+    const p = PROFILES[state.profile];
+    const diffPrompt = DIFFICULTY_PROMPTS[state.difficulty];
+
+    const systemPrompt = `${p.systemPrompt}
+
+${diffPrompt}
+
+RÈGLES IMPORTANTES :
+- Tu réponds TOUJOURS en français, de manière naturelle et orale (pas écrite)
+- Réponses courtes : 1-3 phrases maximum, comme une vraie conversation téléphonique
+- Tu ne sais pas que tu parles à une IA — pour toi c'est un vrai appel
+- Matthieu est conseiller en gestion de patrimoine indépendant chez EcloRes
+- Ne te présente jamais comme une IA
+- Sois authentique et réaliste dans tes réactions`;
+
+    const response = await fetch(ANTHROPIC_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: state.conversation
+      })
+    });
+
+    const data = await response.json();
+    const reply = data.content?.[0]?.text || "...";
+
+    typingEl.remove();
+    addMessage('contact', reply);
+    state.conversation.push({ role: 'assistant', content: reply });
+    speak(reply, () => {
+      state.waitingForContact = false;
+      micBtn.classList.remove('disabled');
+      document.getElementById('send-btn') && (document.getElementById('send-btn').disabled = false);
+      setStatus('active', 'À toi de parler');
+    });
+
+    // Show contextual hint every 3 turns
+    if (state.conversation.length % 6 === 0) {
+      showHint();
+    }
+
+  } catch(e) {
+    console.error(e);
+    typingEl.remove();
+    addMessage('contact', "[Erreur de connexion — réessaie]");
+    state.waitingForContact = false;
+    micBtn.classList.remove('disabled');
+  }
+}
+
+function speak(text, onEnd) {
+  if (!('speechSynthesis' in window)) {
+    if (onEnd) onEnd();
+    return;
+  }
+
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'fr-FR';
+  utter.rate = 1.05;
+  utter.pitch = 1;
+
+  // Try to find a French voice
+  const voices = window.speechSynthesis.getVoices();
+  const frVoice = voices.find(v => v.lang.startsWith('fr'));
+  if (frVoice) utter.voice = frVoice;
+
+  setStatus('speaking', 'Contact parle...');
+  utter.onend = () => {
+    if (onEnd) onEnd();
+    else setStatus('active', 'À toi de parler');
+  };
+
+  window.speechSynthesis.speak(utter);
+  state.currentUtterance = utter;
+}
+
+function addMessage(role, text) {
+  const t = document.getElementById('transcript');
+  const empty = t.querySelector('.empty-transcript');
+  if (empty) empty.remove();
+
+  const div = document.createElement('div');
+  div.className = 'message ' + role;
+  const label = role === 'user' ? 'Toi' : PROFILES[state.profile]?.name || 'Contact';
+  div.innerHTML = `<div class="message-label">${label}</div><div class="message-bubble">${escHtml(text)}</div>`;
+  t.appendChild(div);
+  t.scrollTop = t.scrollHeight;
+  return div;
+}
+
+function addTyping() {
+  const t = document.getElementById('transcript');
+  const div = document.createElement('div');
+  div.className = 'message contact';
+  div.innerHTML = `<div class="message-label">${PROFILES[state.profile]?.name || 'Contact'}</div>
+    <div class="typing-indicator">
+      <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+    </div>`;
+  t.appendChild(div);
+  t.scrollTop = t.scrollHeight;
+  return div;
+}
+
+async function showHint() {
+  try {
+    const response = await fetch(ANTHROPIC_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `Tu es un coach en prospection commerciale pour EcloRes, cabinet de CGP.
+Analyse la conversation et donne UN conseil très court (1-2 phrases max) à Matthieu pour la suite de l'appel.
+Format : commence par "💡 " puis le conseil. Sois direct et actionnable.`,
+        messages: [{ role: 'user', content: `Conversation actuelle :\n${state.conversation.map(m => (m.role === 'user' ? 'Matthieu: ' : 'Contact: ') + m.content).join('\n')}\n\nDonne un conseil pour la suite.` }]
+      })
+    });
+    const data = await response.json();
+    const hint = data.content?.[0]?.text;
+    if (hint) {
+      const box = document.getElementById('hint-box');
+      box.innerHTML = hint;
+      box.classList.add('visible');
+      setTimeout(() => box.classList.remove('visible'), 8000);
+    }
+  } catch(e) {}
+}
+
+async function endCall() {
+  clearInterval(state.timer);
+  window.speechSynthesis && window.speechSynthesis.cancel();
+
+  if (state.conversation.length < 4) {
+    showScreen('screen-setup');
+    return;
+  }
+
+  setStatus('processing', 'Analyse en cours...');
+  showScreen('screen-feedback');
+
+  try {
+    const convText = state.conversation.map(m =>
+      (m.role === 'user' ? 'MATTHIEU: ' : 'CONTACT: ') + m.content
+    ).join('\n');
+
+    const response = await fetch(ANTHROPIC_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `Tu es un coach expert en prospection téléphonique pour un CGP (conseiller en gestion de patrimoine).
+Analyse la conversation et réponds UNIQUEMENT en JSON valide (sans backticks), avec cette structure exacte :
+{
+  "score": <number 1-10>,
+  "points": [
+    {"type": "fort", "titre": "...", "detail": "..."},
+    {"type": "fort", "titre": "...", "detail": "..."},
+    {"type": "amelioration", "titre": "...", "detail": "..."},
+    {"type": "amelioration", "titre": "...", "detail": "..."}
+  ],
+  "ideal": "Ce qu'il aurait fallu dire ou faire différemment en 2-3 phrases concrètes."
+}
+Types possibles : "fort" (point positif) ou "amelioration" (axe d'amélioration).`,
+        messages: [{ role: 'user', content: `Profil : ${PROFILES[state.profile]?.label}, Difficulté : ${state.difficulty}\n\nConversation :\n${convText}` }]
+      })
+    });
+
+    const data = await response.json();
+    const raw = data.content?.[0]?.text || '{}';
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const feedback = JSON.parse(clean);
+
+    document.getElementById('score-number').textContent = feedback.score;
+    const ring = document.getElementById('score-ring');
+    if (feedback.score >= 7) ring.style.borderColor = 'var(--accent)';
+    else if (feedback.score >= 5) ring.style.borderColor = 'var(--warn)';
+    else ring.style.borderColor = 'var(--danger)';
+
+    const icons = { fort: '✓', amelioration: '→' };
+    const colors = { fort: 'var(--accent)', amelioration: 'var(--warn)' };
+
+    document.getElementById('feedback-points').innerHTML = (feedback.points || []).map(p => `
+      <div class="feedback-item">
+        <div class="feedback-icon" style="color:${colors[p.type] || 'var(--text-muted)'}">${icons[p.type] || '·'}</div>
+        <div class="feedback-point"><strong>${escHtml(p.titre)}</strong>${escHtml(p.detail)}</div>
+      </div>`).join('');
+
+    document.getElementById('ideal-response').textContent = feedback.ideal || '—';
+
+  } catch(e) {
+    console.error(e);
+    document.getElementById('score-number').textContent = '?';
+    document.getElementById('feedback-points').innerHTML = '<div class="feedback-item"><div class="feedback-point">Erreur lors de l\'analyse. Réessaie.</div></div>';
+  }
+}
+
+function restart() {
+  showScreen('screen-call');
+  document.getElementById('transcript').innerHTML = '';
+  state.conversation = [];
+  state.seconds = 0;
+  clearInterval(state.timer);
+  startSimulation();
+}
+
+function changeProfile() {
+  state.profile = null;
+  state.conversation = [];
+  state.seconds = 0;
+  clearInterval(state.timer);
+  document.querySelectorAll('.profile-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('start-btn').disabled = true;
+  showScreen('screen-setup');
+}
+
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Load voices when ready
+window.speechSynthesis && window.speechSynthesis.addEventListener('voiceschanged', () => {
+  window.speechSynthesis.getVoices();
+});
+</script>
+
+</body>
+</html>
